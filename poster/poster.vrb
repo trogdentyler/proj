@@ -1,0 +1,234 @@
+\vspace{-1em}
+  \begin{columns}[t]
+    \separatorcolumn
+
+    \begin{column}{\colwidth}
+      \begin{block}{Introduction}
+        Generalized Aliasing Decomposition, also known as GAD, is a technique for analyzing the risk, of
+        linear models. It is a quantitative tool for understanding how different components of a model
+        contribute to overall performance without labeled data [1]. In this work, we extend GAD to non-linear
+        ReLU neural networks, and use it to analyze the risk of models trained on the Abalone dataset.
+      \end{block}
+
+      \begin{block}{Methods}
+        In order to extend GAD to ReLU neural networks, we define a neural architecture and observe that ReLU
+        activations can be expressed as matrix operators. This allows us to express a ReLU neural network as
+        a series of ``matrix multiplications", which can then be analyzed and decomposed using GAD.
+      \end{block}
+
+      \begin{block}{ReLU Neural Networks}
+        For a given input vector \(x \in \mathbb{R}^N\), a ReLU neural network with layers $l = 1, \dots, L$ can be
+        expressed with the following recurrence relation:
+
+        \begin{equation}
+          \label{eq:nn-recurrence}
+          \begin{aligned}
+              \eta_0 &= x \\
+              \xi_l &= W_l \eta_{l-1} + b_l \\
+              \eta_l &= (D_l \circ \xi_l)\xi_l \\
+          \end{aligned}
+        \end{equation}
+
+        where \(W_l \in \mathbb{R}^{N_l \times N_{l-1}}\) and \(b_l \in \mathbb{R}^{N_l}\) are the weights and biases
+        of layer \(l\), \((D_l \circ \xi_l)\) is a diagonal matrix with entries defined by the ReLU activation function:
+
+        \[
+        (D_l \circ \xi_l)_{ii} =
+        \begin{cases}
+            1 & \text{if } (\xi_l)_i > 0 \\
+            0 & \text{otherwise}
+        \end{cases}
+        \]
+
+        and \(\xi_L \in \mathbb{R}^{N_L}\) is the output [2].
+      \end{block}
+
+      \begin{block}{Matrix Activation Functions}
+        As shown above, ReLU activations can be expressed as matrix operators. This allows us to express the entire
+        neural network as a series of ``matrix multiplications":
+
+        \begin{equation}
+          \label{eq:nn-matrix-mult}
+          \eta_L = W_L D_{L-1} W_{L-1} \cdots D_1 W_1 x
+        \end{equation}
+
+        where the bias at each layer has been absorbed into the weight matrices and where
+        the $\xi_i$ is dropped for simplicity. This expression
+        allows us to analyze ReLU neural networks similarly to the GAD of linear models.
+      \end{block}
+
+      \begin{block}{GAD: Generalized Aliasing Decomposition}
+        GAD is formulated by decomposing a model's parameters into components that align with the modeled and
+        unmodeled subspaces of the input data. The model itself is also decomposed into components that align
+        with the observed and unobserved subspaces of the output data.~Hence, a linear model $y = M\theta$ can be
+        expressed as:
+
+        \begin{equation}
+          \label{eq:gad-decomp}
+          \begin{pmatrix}
+            y_\mathcal{T} \\
+            y_\mathcal{P}
+          \end{pmatrix} = \begin{pmatrix}
+            M_{\mathcal{TM}} & M_{\mathcal{TU}} \\
+            M_{\mathcal{PM}} & M_{\mathcal{PU}}
+          \end{pmatrix}
+          \begin{pmatrix}
+            \theta_\mathcal{M} \\
+            \theta_\mathcal{U}
+          \end{pmatrix}
+        \end{equation}
+
+        from which the decomposition of the model's risk, $R_{\theta} = \| ME_{\theta}\theta \|^2$, can be derived,
+        yielding four components:
+
+        \begin{equation}
+          \label{eq:gad-risk}
+          E_{\theta} = \begin{pmatrix}
+            P_{\mathcal{N}} & -A \\
+            0 & I_{\mathcal{U}}
+          \end{pmatrix}
+        \end{equation}
+
+        where \(P_{\mathcal{N}} = I_{\mathcal{M}} - M_{\mathcal{TM}}^{+} M_{\mathcal{TM}}\) yields the orthogonal
+        projection onto the kernel $\mathcal{N}$ of the modeled data, and the aliasing operator $A$ is given by
+        \(A = M_{\mathcal{TM}}^{+} M_{\mathcal{TU}}\).
+
+        And finally, in order to estimate the risk $R_{\theta}$ without labeled data, we use the GAD components
+        to form the following upper bound:
+
+        \begin{equation}
+          \label{eq:gad-risk-bound}
+          R_{\theta} \leq \|M\|^2 \|E_{\theta}\|^2 \|\theta\|^2
+        \end{equation}
+
+      \end{block}
+    \end{column}
+
+    \separatorcolumn
+    \begin{column}{\colwidth}
+      \begin{block}{Abalone Dataset}
+        In order to evaluate the GAD for ReLU neural networks, we use the Abalone dataset from the UCI Machine Learning
+        Repository [3]. The dataset consists of 4177 samples with 8 features each, and the goal is to predict the age
+        of the abalone. This dataset was chosen due to its moderate size and complexity, making it suitable for
+        evaluating the performance of ReLU neural networks and the GAD method.
+
+        The dataset is preprocessed by standardizing the features to have zero mean and unit variance and by
+        forcing the target variable to be within the range $[0,1]$. The data is then split into training and testing
+        sets with an 90/10 split.
+
+        \begin{figure}
+          \centering
+          \includegraphics[width=\linewidth]{results/sqr_imgs/distros.png}
+          \caption{Abalone dataset feature distributions.}
+        \end{figure}
+      \end{block}
+
+      \begin{block}{Experimental Setup}
+        A ReLU neural network with 3 layers, one input layer with neurons varying from 1 to 6, one hidden layer with
+        neurons varying from 12 to 962 (in increments of 50), and one output layer with 1 neuron, is trained on the
+        Abalone dataset using mean squared error loss and the Adam optimizer.
+
+        Following the PyTorch convention for multiplying batched inputs by weight matrices, the input data is
+        represented as a matrix \(X \in \mathbb{R}^{M \times N}\), where \(M\) is the total number of training samples
+        and \(N\) is the number of total features. Thus, our model can be expressed as:
+
+        \begin{equation}
+          \label{eq:nn-batch-matrix-mult}
+          Y = X W_1^T D_1 w_2
+        \end{equation}
+
+        In light of the GAD formulation, we define the modeled input subspace $\mathcal{M}$ as the first \(n < N\)
+        features of the dataset, and the unmodeled input subspace $\mathcal{U}$ as the remaining features. The observed
+        output subspace $\mathcal{T}$ is defined as the target variable of the training set, and the unobserved output
+        subspace $\mathcal{P}$ is the target variable of the testing set.
+
+        Thus our design matrix \(M\) is given by:
+
+        \begin{equation*}
+          \label{eq:nn-design-matrix}
+          X = \left(\begin{array}{cccc|cccc}
+            x_{1,1} & x_{1,2} & \cdots & x_{1,n} & x_{1,n+1} & x_{1,n+2} & \cdots & x_{1,N} \\
+            x_{2,1} & x_{2,2} & \cdots & x_{2,n} & x_{2,n+1} & x_{2,n+2} & \cdots & x_{2,N} \\
+            \vdots & \vdots & \cdots & \vdots & \vdots & \vdots & \cdots & \vdots \\
+            \vdots & \vdots & \cdots & \vdots & \vdots & \vdots & \cdots & \vdots \\
+            x_{T, 1} & x_{T,2} & \cdots & x_{T,n} & x_{T,n+1} & x_{T,n+2} & \cdots & x_{T,N} \\
+            \hline
+            x_{T+1, 1} & x_{T+1,2} & \cdots & x_{T+1,n} & x_{T+1,n+1} & x_{T+1,n+2} & \cdots & x_{T+1,N} \\
+            x_{T+2, 1} & x_{T+2,2} & \cdots & x_{T+2,n} & x_{T+2,n+1} & x_{T+2,n+2} & \cdots & x_{T+2,N} \\
+            \vdots & \vdots & \cdots & \vdots & \vdots & \vdots & \cdots & \vdots \\
+            \vdots & \vdots & \cdots & \vdots & \vdots & \vdots & \cdots & \vdots \\
+            x_{M,1} & x_{M,2} & \cdots & x_{M,n} & x_{M,n+1} & x_{M,n+2} & \cdots & x_{M,N} \\
+          \end{array}\right)
+        \end{equation*}
+
+        where each row corresponds to a sample in the dataset, and every column corresponds to a basis function
+        defined as the projection onto a feature of the dataset. I.e., $\phi_j(x) = x_j$ for \(j = 1, \dots, N\).
+
+        Similarly, the model parameters \(\theta\) are defined as:
+
+        \begin{equation}
+          \label{eq:nn-params}
+          \theta = W_1^T D_1 w_2
+        \end{equation}
+
+        where $W_1$ and $w_2$ are the final trained weights of the input and output layers, respectively, and $D_1$ is
+        the activation tensor of the hidden layer defined on the training set.
+
+        The model was trained for 3 epochs with a learning rate of 0.01 and a batch size of 16. After training, the GAD
+        components are computed for the trained model, and the risk bound from Equation~(5) is
+        evaluated.
+      \end{block}
+    \end{column}
+
+    \separatorcolumn
+    \begin{column}{\colwidth}
+      \begin{block}{Results}
+        Results show that the GAD risk bound is correlated with the true risk of the model on the test set,
+        indicating that perhaps GAD can be used to estimate the performance of ReLU neural networks without labeled
+        data.
+
+        From Figure 2, we see that as the number of model parameters increases, both the risk and the square of the
+        norm of the parameters tend to increase, the peaks mapping closely to one another. This indicates that the
+        parameter norm is a significant contributor to the overall risk of the model, as suggested by the GAD risk
+        bound in Equation~(5).
+
+        \begin{figure}
+          \centering
+          \includegraphics[width=\linewidth]{results/sqr_imgs/result.png}
+          \caption{True risk vs GAD risk bound for varying number of model parameters.}
+        \end{figure}
+
+        Additionally, from Figure 2, we see that the squared aliasing norm tends to decrease cloer to, but before the
+        interpolation threshold, and then increases after the interpolation threshold. This suggests that aliasing
+        could perhaps play a role in the risk of ReLU neural networks by providing a qualitative measure of what size
+        model is appropriate for a given modeled input subspace.
+      \end{block}
+
+      \begin{block}{Conclusion and Future Work}
+        In this work, we extended the Generalized Aliasing Decomposition (GAD) to ReLU neural networks by expressing
+        the networks as series of matrix operators. We then used GAD to analyze the risk of ReLU neural networks
+        trained on the Abalone dataset, finding that the GAD risk bound correlates with the true risk of the model.
+
+        Future work includes evaluating GAD on larger and more complex datasets, exploring deeper neural network
+        architectures, and further investigating the role of aliasing in the risk of ReLU neural networks. We also
+        intend to conduct experiments where we (1) experiment with larger output subspaces, (2) hold the modeled input
+        subspace fixed while varying the hidden layer size, and (3) vary the modeled input subspace while holding the
+        hidden layer size fixed.
+
+        Lastly, the GAD formulation for ReLU neural networks could be extended to other activation functions by
+        expressing them as matrix operators, allowing for a broader application of GAD in analyzing the risk of various
+        neural network architectures.
+      \end{block}
+
+      \begin{block}{References}
+        \begin{enumerate}
+          \item Mark K. Transtrum, et. al. (2024). eGAD! double descent is explained by Generalized Aliasing Decomposition. \href{https://arxiv.org/abs/2408.08294}{arXiv:2408.08294}.
+          \item Zhengqi Liu, et. al. (2024). Neural Networks with Trainable Matrix Activation Functions. \href{https://doi.org/10.48550/arXiv.2109.09948}{arXiv:2109.09948}.
+          \item Dua, D. and Graff, C. (2019). UCI Machine Learning Repository [http://archive.ics.uci.edu/ml]. Irvine, CA: University of California, School of Information and Computer Science.
+        \end{enumerate}
+
+      \end{block}
+
+    \end{column}
+    \separatorcolumn
+  \end{columns}
