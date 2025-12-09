@@ -110,7 +110,7 @@ where D_i are diagonal matrices representing ReLU activations. This formulation 
 Tyler Trogden  
 Brigham Young University  
 Email: trogdent@byu.edu  
-GitHub: [trogdentyler/dnn-topology](https://github.com/trogdentyler/dnn-topology)
+GitHub: [trogdentyler/proj](https://github.com/trogdentyler/proj)
 
 ## References
 

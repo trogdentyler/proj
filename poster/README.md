@@ -70,7 +70,7 @@ For questions about the poster or research:
 **Tyler Trogden**  
 Brigham Young University  
 Email: trogdent@byu.edu  
-GitHub: https://github.com/trogdentyler/dnn-topology
+GitHub: https://github.com/trogdentyler/proj
 
 ## Course Information
 
